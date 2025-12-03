@@ -1,5 +1,4 @@
-# Environment and secrets
-.env
+# Database
 *.db
 
 # Python
