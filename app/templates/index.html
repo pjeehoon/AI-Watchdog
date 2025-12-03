@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}홈{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>🐕 AI Watchdog</h1>
+    <p class="subtitle">네이버 예약 자동 모니터링 서비스</p>
+    <p>원하는 시간대의 예약이 열리면 즉시 알림을 받으세요!</p>
+
+    <div class="cta-buttons">
+        <a href="/register" class="btn btn-primary">시작하기</a>
+        <a href="/login" class="btn btn-secondary">로그인</a>
+    </div>
+</div>
+
+<section class="features">
+    <h2>주요 기능</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <span class="feature-icon">🎾</span>
+            <h3>테니스장 예약</h3>
+            <p>인기 시간대 테니스 코트 예약이 열리면 바로 알림</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🍽️</span>
+            <h3>맛집 예약</h3>
+            <p>예약 어려운 인기 레스토랑 빈자리 알림</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">💇</span>
+            <h3>미용실/병원</h3>
+            <p>원하는 시간에 예약 가능하면 즉시 알림</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🔔</span>
+            <h3>실시간 알림</h3>
+            <p>이메일, 푸시 알림으로 놓치지 않기</p>
+        </div>
+    </div>
+</section>
+
+<section class="how-it-works">
+    <h2>사용 방법</h2>
+    <div class="steps">
+        <div class="step">
+            <span class="step-number">1</span>
+            <h3>URL 입력</h3>
+            <p>네이버 예약 페이지 URL을 붙여넣기</p>
+        </div>
+        <div class="step">
+            <span class="step-number">2</span>
+            <h3>조건 설정</h3>
+            <p>원하는 날짜, 시간대 선택</p>
+        </div>
+        <div class="step">
+            <span class="step-number">3</span>
+            <h3>알림 받기</h3>
+            <p>조건에 맞는 예약이 열리면 즉시 알림</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

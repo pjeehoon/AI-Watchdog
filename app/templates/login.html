@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}로그인{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>로그인</h1>
+
+    <!-- Naver OAuth Login -->
+    <a href="/api/auth/naver/login" class="btn btn-naver btn-block">
+        <img src="https://static.nid.naver.com/oauth/small_g_in.PNG" alt="Naver" style="height: 20px; vertical-align: middle; margin-right: 8px;">
+        네이버로 로그인
+    </a>
+
+    <div class="divider">
+        <span>또는</span>
+    </div>
+
+    <form id="login-form" class="auth-form">
+        <div class="form-group">
+            <label for="email">이메일</label>
+            <input type="email" id="email" name="email" required placeholder="your@email.com">
+        </div>
+
+        <div class="form-group">
+            <label for="password">비밀번호</label>
+            <input type="password" id="password" name="password" required placeholder="••••••••">
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">로그인</button>
+    </form>
+
+    <p class="auth-link">
+        계정이 없으신가요? <a href="/register">회원가입</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Check for OAuth callback token in URL
+const urlParams = new URLSearchParams(window.location.search);
+const token = urlParams.get('token');
+if (token) {
+    setToken(token);
+    window.location.href = '/dashboard';
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('error-message');
+    errorEl.textContent = '';
+
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    try {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            setToken(data.access_token);
+            window.location.href = '/dashboard';
+        } else {
+            errorEl.textContent = data.detail || '로그인에 실패했습니다.';
+        }
+    } catch (err) {
+        errorEl.textContent = '서버 오류가 발생했습니다.';
+    }
+});
+</script>
+{% endblock %}

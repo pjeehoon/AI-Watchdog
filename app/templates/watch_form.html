@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}새 모니터 추가{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1>새 모니터 추가</h1>
+    <p class="subtitle">네이버 예약 페이지를 모니터링하고 원하는 시간대가 열리면 알림을 받으세요.</p>
+
+    <form id="watch-form" class="watch-form">
+        <div class="form-group">
+            <label for="name">모니터 이름 *</label>
+            <input type="text" id="name" name="name" required placeholder="예: 내곡 테니스장 주말 저녁">
+        </div>
+
+        <div class="form-group">
+            <label for="booking_url">네이버 예약 URL *</label>
+            <input type="url" id="booking_url" name="booking_url" required
+                   placeholder="https://booking.naver.com/booking/10/bizes/217811">
+            <small>booking.naver.com 페이지 URL을 복사해서 붙여넣으세요</small>
+        </div>
+
+        <div class="form-section">
+            <h3>대상 날짜</h3>
+            <div class="form-radio-group">
+                <label>
+                    <input type="radio" name="date_type" value="specific" onchange="toggleDateOptions()">
+                    특정 날짜
+                </label>
+                <label>
+                    <input type="radio" name="date_type" value="weekly" checked onchange="toggleDateOptions()">
+                    매주 요일
+                </label>
+                <label>
+                    <input type="radio" name="date_type" value="any" onchange="toggleDateOptions()">
+                    모든 날짜
+                </label>
+            </div>
+
+            <div id="specific-date-options" class="date-options" style="display: none;">
+                <label for="target_date">날짜 선택</label>
+                <input type="date" id="target_date" name="target_date">
+            </div>
+
+            <div id="weekly-options" class="date-options">
+                <label>요일 선택 (복수 선택 가능)</label>
+                <div class="day-checkboxes">
+                    <label><input type="checkbox" name="target_days" value="0"> 월</label>
+                    <label><input type="checkbox" name="target_days" value="1"> 화</label>
+                    <label><input type="checkbox" name="target_days" value="2"> 수</label>
+                    <label><input type="checkbox" name="target_days" value="3"> 목</label>
+                    <label><input type="checkbox" name="target_days" value="4"> 금</label>
+                    <label><input type="checkbox" name="target_days" value="5" checked> 토</label>
+                    <label><input type="checkbox" name="target_days" value="6" checked> 일</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>시간대 (선택)</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="target_time_start">시작 시간</label>
+                    <select id="target_time_start" name="target_time_start">
+                        <option value="">전체</option>
+                        {% for h in range(6, 23) %}
+                        <option value="{{ h }}" {% if h == 18 %}selected{% endif %}>{{ h }}시</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="target_time_end">종료 시간</label>
+                    <select id="target_time_end" name="target_time_end">
+                        <option value="">전체</option>
+                        {% for h in range(6, 23) %}
+                        <option value="{{ h }}" {% if h == 21 %}selected{% endif %}>{{ h }}시</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="check_interval">확인 주기</label>
+            <select id="check_interval" name="check_interval">
+                <option value="1">1분마다</option>
+                <option value="3">3분마다</option>
+                <option value="5" selected>5분마다</option>
+                <option value="10">10분마다</option>
+                <option value="15">15분마다</option>
+                <option value="30">30분마다</option>
+            </select>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="form-actions">
+            <a href="/dashboard" class="btn btn-secondary">취소</a>
+            <button type="submit" class="btn btn-primary">모니터 시작</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleDateOptions() {
+    const dateType = document.querySelector('input[name="date_type"]:checked').value;
+    document.getElementById('specific-date-options').style.display = dateType === 'specific' ? 'block' : 'none';
+    document.getElementById('weekly-options').style.display = dateType === 'weekly' ? 'block' : 'none';
+}
+
+document.getElementById('watch-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('error-message');
+    errorEl.textContent = '';
+
+    const formData = new FormData(e.target);
+    const dateType = formData.get('date_type');
+
+    const data = {
+        name: formData.get('name'),
+        booking_url: formData.get('booking_url'),
+        check_interval_minutes: parseInt(formData.get('check_interval')),
+    };
+
+    // Date options
+    if (dateType === 'specific') {
+        const targetDate = formData.get('target_date');
+        if (targetDate) {
+            data.target_date = targetDate + 'T00:00:00';
+        }
+    } else if (dateType === 'weekly') {
+        const days = formData.getAll('target_days').map(d => parseInt(d));
+        if (days.length > 0) {
+            data.target_days = days;
+        }
+    }
+
+    // Time options
+    const timeStart = formData.get('target_time_start');
+    const timeEnd = formData.get('target_time_end');
+    if (timeStart) data.target_time_start = parseInt(timeStart);
+    if (timeEnd) data.target_time_end = parseInt(timeEnd);
+
+    try {
+        const response = await api('/api/watches/', {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+
+        if (response.ok) {
+            window.location.href = '/dashboard';
+        } else {
+            const result = await response.json();
+            errorEl.textContent = result.detail || '생성에 실패했습니다.';
+        }
+    } catch (err) {
+        errorEl.textContent = '서버 오류가 발생했습니다.';
+    }
+});
+
+// Check auth
+document.addEventListener('DOMContentLoaded', () => {
+    if (!isLoggedIn()) {
+        window.location.href = '/login';
+    }
+});
+</script>
+{% endblock %}

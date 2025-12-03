@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>알림 설정 - 서울 테니스장</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* Steps indicator */
+        .steps {
+            display: flex;
+            margin-bottom: 30px;
+        }
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            background: #e0e0e0;
+            color: #666;
+            position: relative;
+        }
+        .step.active {
+            background: #2196F3;
+            color: white;
+        }
+        .step.completed {
+            background: #4CAF50;
+            color: white;
+        }
+        .step-num {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        /* Section card */
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 18px;
+            border-bottom: 2px solid #2196F3;
+            padding-bottom: 10px;
+        }
+        .section.hidden {
+            display: none;
+        }
+
+        /* District & Place selection */
+        .selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .selection-item {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .selection-item:hover {
+            border-color: #2196F3;
+            background: #f5f9ff;
+        }
+        .selection-item.selected {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+        .selection-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .selection-item .name {
+            flex: 1;
+            font-size: 14px;
+        }
+        .selection-item .count {
+            font-size: 12px;
+            color: #666;
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* Place with courts */
+        .place-item {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .place-header {
+            padding: 12px 15px;
+            background: #fafafa;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .place-header:hover {
+            background: #f0f0f0;
+        }
+        .place-item.selected .place-header {
+            background: #e3f2fd;
+        }
+        .place-name {
+            flex: 1;
+            font-weight: 500;
+        }
+        .place-toggle {
+            color: #666;
+            font-size: 12px;
+        }
+        .courts-list {
+            display: none;
+            padding: 10px 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+        .courts-list.expanded {
+            display: block;
+        }
+        .court-item {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        /* Time preference */
+        .time-rule {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .time-rule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .time-rule-title {
+            font-weight: 500;
+        }
+        .btn-remove {
+            background: none;
+            border: none;
+            color: #f44336;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .time-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .time-row label {
+            font-size: 14px;
+            color: #555;
+        }
+        .day-checkboxes {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .day-checkbox {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .day-checkbox:hover {
+            border-color: #2196F3;
+        }
+        .day-checkbox.selected {
+            background: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+        .time-select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        /* Duration */
+        .duration-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .duration-option {
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .duration-option:hover {
+            border-color: #2196F3;
+        }
+        .duration-option.selected {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #2196F3;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1976D2;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #43A047;
+        }
+        .btn-outline {
+            background: white;
+            border: 2px solid #2196F3;
+            color: #2196F3;
+        }
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        /* Summary */
+        .summary-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .summary-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .summary-value {
+            font-weight: 500;
+        }
+        .chip {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #e3f2fd;
+            border-radius: 15px;
+            font-size: 12px;
+            margin: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔔 알림 설정</h1>
+        <p class="subtitle">원하는 코트와 시간대를 선택하면, 예약 가능할 때 알림을 보내드립니다.</p>
+
+        <!-- Steps indicator -->
+        <div class="steps">
+            <div class="step active" id="step1-indicator">
+                <span class="step-num">1</span> 코트 선택
+            </div>
+            <div class="step" id="step2-indicator">
+                <span class="step-num">2</span> 시간 설정
+            </div>
+            <div class="step" id="step3-indicator">
+                <span class="step-num">3</span> 확인
+            </div>
+        </div>
+
+        <!-- Step 1: Court Selection -->
+        <div class="section" id="step1">
+            <h2>1. 지역 선택 (구)</h2>
+            <div class="selection-grid" id="district-grid">
+                <!-- Districts will be loaded here -->
+            </div>
+
+            <h2>2. 테니스장 선택</h2>
+            <div id="places-container">
+                <p style="color: #999;">위에서 지역을 선택하세요</p>
+            </div>
+
+            <div class="buttons">
+                <div></div>
+                <button class="btn btn-primary" onclick="goToStep(2)">다음: 시간 설정 →</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Time Selection -->
+        <div class="section hidden" id="step2">
+            <h2>시간 규칙 설정</h2>
+            <p style="color: #666; margin-bottom: 20px;">원하는 시간대를 추가하세요. 여러 규칙을 추가할 수 있습니다.</p>
+
+            <div id="time-rules">
+                <!-- Time rules will be added here -->
+            </div>
+
+            <button class="btn btn-outline" onclick="addTimeRule()">+ 시간 규칙 추가</button>
+
+            <h2 style="margin-top: 30px;">알림 기간</h2>
+            <div class="duration-options">
+                <div class="duration-option selected" data-duration="1month" onclick="selectDuration(this)">1개월</div>
+                <div class="duration-option" data-duration="3months" onclick="selectDuration(this)">3개월</div>
+                <div class="duration-option" data-duration="endofmonth" onclick="selectDuration(this)">이번달 말까지</div>
+                <div class="duration-option" data-duration="indefinite" onclick="selectDuration(this)">무기한</div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-secondary" onclick="goToStep(1)">← 이전</button>
+                <button class="btn btn-primary" onclick="goToStep(3)">다음: 확인 →</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Confirmation -->
+        <div class="section hidden" id="step3">
+            <h2>설정 확인</h2>
+
+            <div class="summary-item">
+                <div class="summary-label">선택한 코트</div>
+                <div class="summary-value" id="summary-courts">-</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">시간 규칙</div>
+                <div class="summary-value" id="summary-times">-</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">알림 기간</div>
+                <div class="summary-value" id="summary-duration">-</div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-secondary" onclick="goToStep(2)">← 이전</button>
+                <button class="btn btn-success" onclick="savePreferences()">✓ 알림 설정 완료</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let selectedDistricts = new Set();
+        let selectedPlaces = {};  // {placeName: {allCourts: bool, courtIds: Set}}
+        let timeRules = [];
+        let duration = '1month';
+        let placesData = {};
+
+        // Load districts
+        async function loadDistricts() {
+            const res = await fetch('/api/tennis/districts');
+            const data = await res.json();
+
+            const grid = document.getElementById('district-grid');
+            grid.innerHTML = data.districts.map(d => `
+                <div class="selection-item" data-district="${d.name}" onclick="toggleDistrictFromDiv(this, '${d.name}')">
+                    <input type="checkbox" onclick="event.stopPropagation(); toggleDistrictFromCheckbox(this, '${d.name}')">
+                    <span class="name">${d.name}</span>
+                    <span class="count">${d.place_count}곳</span>
+                </div>
+            `).join('');
+        }
+
+        // Toggle district from clicking the div (need to toggle checkbox)
+        function toggleDistrictFromDiv(el, district) {
+            const checkbox = el.querySelector('input');
+            checkbox.checked = !checkbox.checked;
+            applyDistrictSelection(el, district, checkbox.checked);
+        }
+
+        // Toggle district from clicking checkbox directly (checkbox already toggled)
+        function toggleDistrictFromCheckbox(checkbox, district) {
+            const el = checkbox.parentElement;
+            applyDistrictSelection(el, district, checkbox.checked);
+        }
+
+        // Apply district selection state
+        function applyDistrictSelection(el, district, isSelected) {
+            if (isSelected) {
+                selectedDistricts.add(district);
+                el.classList.add('selected');
+            } else {
+                selectedDistricts.delete(district);
+                el.classList.remove('selected');
+                // Remove places from this district
+                Object.keys(selectedPlaces).forEach(key => {
+                    if (placesData[key]?.district === district) {
+                        delete selectedPlaces[key];
+                    }
+                });
+            }
+
+            loadPlaces();
+        }
+
+        // Load places for selected districts
+        async function loadPlaces() {
+            const container = document.getElementById('places-container');
+
+            if (selectedDistricts.size === 0) {
+                container.innerHTML = '<p style="color: #999;">위에서 지역을 선택하세요</p>';
+                return;
+            }
+
+            container.innerHTML = '<p style="color: #999;">로딩 중...</p>';
+
+            // Fetch places for each district
+            let allPlaces = [];
+            for (const district of selectedDistricts) {
+                const res = await fetch(`/api/tennis/places?district=${encodeURIComponent(district)}`);
+                const data = await res.json();
+                allPlaces = allPlaces.concat(data.places);
+            }
+
+            // Store for later use
+            allPlaces.forEach(p => {
+                placesData[p.place_name] = p;
+            });
+
+            // Group by district
+            const byDistrict = {};
+            allPlaces.forEach(p => {
+                if (!byDistrict[p.district]) byDistrict[p.district] = [];
+                byDistrict[p.district].push(p);
+            });
+
+            let html = '';
+            for (const [district, places] of Object.entries(byDistrict)) {
+                html += `<h3 style="color: #555; margin: 20px 0 10px; font-size: 14px;">${district}</h3>`;
+                places.forEach(place => {
+                    const isSelected = selectedPlaces[place.place_name];
+                    const escapedName = place.place_name.replace(/'/g, "\\'");
+                    html += `
+                        <div class="place-item ${isSelected ? 'selected' : ''}" data-place="${place.place_name}">
+                            <div class="place-header" onclick="togglePlaceFromDiv(this, '${escapedName}')">
+                                <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); togglePlaceFromCheckbox(this, '${escapedName}')">
+                                <span class="place-name">${place.place_name}</span>
+                                <span class="count">${place.court_count}개 코트</span>
+                                <span class="place-toggle" onclick="event.stopPropagation(); toggleCourts('${escapedName}')">▼ 상세</span>
+                            </div>
+                            <div class="courts-list" id="courts-${place.place_name.replace(/\s/g, '_')}">
+                                ${place.courts.map(c => `
+                                    <div class="court-item">
+                                        <input type="checkbox"
+                                            data-court-id="${c.id}"
+                                            ${isSelected?.allCourts || isSelected?.courtIds?.has(c.id) ? 'checked' : ''}
+                                            onchange="toggleCourt('${escapedName}', ${c.id}, this.checked)">
+                                        <span>${c.name}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html || '<p style="color: #999;">선택한 지역에 테니스장이 없습니다.</p>';
+        }
+
+        // Toggle place from clicking the div (need to toggle checkbox)
+        function togglePlaceFromDiv(headerEl, placeName) {
+            const checkbox = headerEl.querySelector('input');
+            checkbox.checked = !checkbox.checked;
+            applyPlaceSelection(placeName, checkbox.checked);
+        }
+
+        // Toggle place from clicking checkbox directly (checkbox already toggled)
+        function togglePlaceFromCheckbox(checkbox, placeName) {
+            applyPlaceSelection(placeName, checkbox.checked);
+        }
+
+        // Apply place selection state
+        function applyPlaceSelection(placeName, isSelected) {
+            const place = placesData[placeName];
+            if (!place) return;
+
+            if (isSelected) {
+                selectedPlaces[placeName] = {
+                    allCourts: true,
+                    courtIds: new Set(place.courts.map(c => c.id))
+                };
+            } else {
+                delete selectedPlaces[placeName];
+            }
+
+            // Update UI without re-rendering (to preserve expanded state)
+            const placeItem = document.querySelector(`[data-place="${placeName}"]`);
+            if (placeItem) {
+                placeItem.classList.toggle('selected', isSelected);
+                // Update all court checkboxes
+                placeItem.querySelectorAll('.courts-list input[type="checkbox"]').forEach(cb => {
+                    cb.checked = isSelected;
+                });
+            }
+        }
+
+        // Toggle courts list visibility
+        function toggleCourts(placeName) {
+            const id = 'courts-' + placeName.replace(/\s/g, '_');
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.toggle('expanded');
+            }
+        }
+
+        // Toggle individual court
+        function toggleCourt(placeName, courtId, checked) {
+            const place = placesData[placeName];
+            if (!place) return;
+
+            if (!selectedPlaces[placeName]) {
+                selectedPlaces[placeName] = {
+                    allCourts: false,
+                    courtIds: new Set()
+                };
+            }
+
+            if (checked) {
+                selectedPlaces[placeName].courtIds.add(courtId);
+            } else {
+                selectedPlaces[placeName].courtIds.delete(courtId);
+                selectedPlaces[placeName].allCourts = false;
+            }
+
+            // Remove if no courts selected
+            if (selectedPlaces[placeName].courtIds.size === 0) {
+                delete selectedPlaces[placeName];
+            }
+
+            // Update parent checkbox
+            const placeItem = document.querySelector(`[data-place="${placeName}"]`);
+            if (placeItem) {
+                const parentCheckbox = placeItem.querySelector('.place-header input');
+                parentCheckbox.checked = selectedPlaces[placeName] != null;
+                placeItem.classList.toggle('selected', selectedPlaces[placeName] != null);
+            }
+        }
+
+        // Time rules
+        function addTimeRule() {
+            const ruleId = Date.now();
+            timeRules.push({
+                id: ruleId,
+                days: [],
+                startHour: 18,
+                endHour: 21
+            });
+            renderTimeRules();
+        }
+
+        function removeTimeRule(ruleId) {
+            timeRules = timeRules.filter(r => r.id !== ruleId);
+            renderTimeRules();
+        }
+
+        function renderTimeRules() {
+            const container = document.getElementById('time-rules');
+
+            if (timeRules.length === 0) {
+                container.innerHTML = '<p style="color: #999;">시간 규칙을 추가하세요.</p>';
+                return;
+            }
+
+            container.innerHTML = timeRules.map(rule => `
+                <div class="time-rule" data-rule-id="${rule.id}">
+                    <div class="time-rule-header">
+                        <span class="time-rule-title">시간 규칙</span>
+                        <button class="btn-remove" onclick="removeTimeRule(${rule.id})">×</button>
+                    </div>
+                    <div class="time-row">
+                        <label>요일:</label>
+                        <div class="day-checkboxes">
+                            ${['월', '화', '수', '목', '금', '토', '일'].map((day, i) => `
+                                <span class="day-checkbox ${rule.days.includes(i) ? 'selected' : ''}"
+                                      onclick="toggleDay(${rule.id}, ${i}, this)">${day}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="time-row">
+                        <label>시작:</label>
+                        <select class="time-select" onchange="updateRuleTime(${rule.id}, 'start', this.value)">
+                            ${Array.from({length: 17}, (_, i) => i + 6).map(h => `
+                                <option value="${h}" ${rule.startHour === h ? 'selected' : ''}>${h}:00</option>
+                            `).join('')}
+                        </select>
+                        <label>종료:</label>
+                        <select class="time-select" onchange="updateRuleTime(${rule.id}, 'end', this.value)">
+                            ${Array.from({length: 17}, (_, i) => i + 7).map(h => `
+                                <option value="${h}" ${rule.endHour === h ? 'selected' : ''}>${h}:00</option>
+                            `).join('')}
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleDay(ruleId, dayIndex, el) {
+            const rule = timeRules.find(r => r.id === ruleId);
+            if (!rule) return;
+
+            const idx = rule.days.indexOf(dayIndex);
+            if (idx >= 0) {
+                rule.days.splice(idx, 1);
+            } else {
+                rule.days.push(dayIndex);
+            }
+            renderTimeRules();
+        }
+
+        function selectWeekdays(ruleId) {
+            const rule = timeRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.days = [0, 1, 2, 3, 4];
+                renderTimeRules();
+            }
+        }
+
+        function selectWeekends(ruleId) {
+            const rule = timeRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.days = [5, 6];
+                renderTimeRules();
+            }
+        }
+
+        function updateRuleTime(ruleId, type, value) {
+            const rule = timeRules.find(r => r.id === ruleId);
+            if (rule) {
+                if (type === 'start') rule.startHour = parseInt(value);
+                else rule.endHour = parseInt(value);
+            }
+        }
+
+        function selectDuration(el) {
+            document.querySelectorAll('.duration-option').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            duration = el.dataset.duration;
+        }
+
+        // Navigation
+        function goToStep(step) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`step${step}`).classList.remove('hidden');
+
+            document.querySelectorAll('.step').forEach((s, i) => {
+                s.classList.remove('active', 'completed');
+                if (i + 1 < step) s.classList.add('completed');
+                if (i + 1 === step) s.classList.add('active');
+            });
+
+            if (step === 3) {
+                updateSummary();
+            }
+        }
+
+        function updateSummary() {
+            // Courts
+            const courtsList = Object.entries(selectedPlaces).map(([name, data]) => {
+                if (data.allCourts) return name;
+                return `${name} (${data.courtIds.size}개)`;
+            });
+            document.getElementById('summary-courts').innerHTML =
+                courtsList.length > 0
+                    ? courtsList.map(c => `<span class="chip">${c}</span>`).join('')
+                    : '선택 없음';
+
+            // Times
+            const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+            const timesList = timeRules.map(rule => {
+                const days = rule.days.map(d => dayNames[d]).join(', ') || '요일 미선택';
+                return `${days} ${rule.startHour}:00-${rule.endHour}:00`;
+            });
+            document.getElementById('summary-times').innerHTML =
+                timesList.length > 0
+                    ? timesList.map(t => `<span class="chip">${t}</span>`).join('')
+                    : '시간 미설정';
+
+            // Duration
+            const durationMap = {
+                '1month': '1개월',
+                '3months': '3개월',
+                'endofmonth': '이번달 말까지',
+                'indefinite': '무기한'
+            };
+            document.getElementById('summary-duration').textContent = durationMap[duration];
+        }
+
+        async function savePreferences() {
+            const preferences = {
+                courts: Object.entries(selectedPlaces).map(([name, data]) => ({
+                    placeName: name,
+                    allCourts: data.allCourts,
+                    courtIds: Array.from(data.courtIds)
+                })),
+                timeRules: timeRules,
+                duration: duration
+            };
+
+            console.log('Saving preferences:', preferences);
+
+            // TODO: Save to backend
+            alert('알림 설정이 저장되었습니다!\n\n(백엔드 저장 기능은 준비 중입니다)');
+
+            // Go to main page
+            window.location.href = '/tennis';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDistricts();
+            addTimeRule(); // Add default rule
+        });
+    </script>
+</body>
+</html>

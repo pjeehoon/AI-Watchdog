@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}회원가입{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>회원가입</h1>
+
+    <form id="register-form" class="auth-form">
+        <div class="form-group">
+            <label for="name">이름 (선택)</label>
+            <input type="text" id="name" name="name" placeholder="홍길동">
+        </div>
+
+        <div class="form-group">
+            <label for="email">이메일</label>
+            <input type="email" id="email" name="email" required placeholder="your@email.com">
+        </div>
+
+        <div class="form-group">
+            <label for="password">비밀번호</label>
+            <input type="password" id="password" name="password" required minlength="6" placeholder="6자 이상">
+        </div>
+
+        <div class="form-group">
+            <label for="password-confirm">비밀번호 확인</label>
+            <input type="password" id="password-confirm" name="password-confirm" required placeholder="••••••••">
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">회원가입</button>
+    </form>
+
+    <p class="auth-link">
+        이미 계정이 있으신가요? <a href="/login">로그인</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('error-message');
+    errorEl.textContent = '';
+
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const passwordConfirm = document.getElementById('password-confirm').value;
+
+    if (password !== passwordConfirm) {
+        errorEl.textContent = '비밀번호가 일치하지 않습니다.';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            setToken(data.access_token);
+            window.location.href = '/dashboard';
+        } else {
+            errorEl.textContent = data.detail || '회원가입에 실패했습니다.';
+        }
+    } catch (err) {
+        errorEl.textContent = '서버 오류가 발생했습니다.';
+    }
+});
+</script>
+{% endblock %}

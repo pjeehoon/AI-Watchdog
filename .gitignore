@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Browser data
+chrome_user_data/
+
+# Temporary/debug files (keep app/templates/)
+/*.html
+*.png
+nul
+
+# Data directory (contains database)
+data/
+
+# Claude settings (may contain sensitive info)
+.claude/

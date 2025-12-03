@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}대시보드{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>내 모니터링 목록</h1>
+        <a href="/watches/new" class="btn btn-primary">+ 새 모니터 추가</a>
+    </div>
+
+    <div class="watches-list" id="watches-list">
+        <p class="loading">로딩 중...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
+
+async function loadWatches() {
+    const listEl = document.getElementById('watches-list');
+
+    try {
+        const response = await api('/api/watches/');
+        if (!response.ok) throw new Error('Failed to load');
+
+        const watches = await response.json();
+
+        if (watches.length === 0) {
+            listEl.innerHTML = `
+                <div class="empty-state">
+                    <p>아직 모니터링 중인 예약이 없습니다.</p>
+                    <a href="/watches/new" class="btn btn-primary">첫 모니터 추가하기</a>
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = watches.map(watch => `
+            <div class="watch-card" data-id="${watch.id}">
+                <div class="watch-header">
+                    <h3>${escapeHtml(watch.name)}</h3>
+                    <span class="status status-${watch.status}">${getStatusLabel(watch.status)}</span>
+                </div>
+                <div class="watch-details">
+                    <p><strong>URL:</strong> <a href="${watch.booking_url}" target="_blank">${watch.booking_url}</a></p>
+                    <p><strong>대상:</strong> ${getTargetDescription(watch)}</p>
+                    <p><strong>시간대:</strong> ${getTimeDescription(watch)}</p>
+                    <p><strong>마지막 확인:</strong> ${watch.last_checked_at ? new Date(watch.last_checked_at).toLocaleString('ko-KR') : '아직 없음'}</p>
+                    ${watch.last_result ? `<p><strong>결과:</strong> ${watch.last_result.available_count}개 슬롯 가능</p>` : ''}
+                </div>
+                <div class="watch-actions">
+                    <button class="btn btn-sm btn-secondary" onclick="checkNow(${watch.id})">지금 확인</button>
+                    <button class="btn btn-sm btn-outline" onclick="toggleWatch(${watch.id}, '${watch.status}')">
+                        ${watch.status === 'active' ? '일시정지' : '활성화'}
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteWatch(${watch.id})">삭제</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        listEl.innerHTML = '<p class="error">목록을 불러오는데 실패했습니다.</p>';
+    }
+}
+
+function getStatusLabel(status) {
+    const labels = {
+        'active': '모니터링 중',
+        'paused': '일시정지',
+        'triggered': '발견됨!',
+        'expired': '만료됨',
+    };
+    return labels[status] || status;
+}
+
+function getTargetDescription(watch) {
+    if (watch.target_date) {
+        return new Date(watch.target_date).toLocaleDateString('ko-KR');
+    }
+    if (watch.target_days && watch.target_days.length > 0) {
+        return watch.target_days.map(d => DAY_NAMES[d]).join(', ') + '요일';
+    }
+    return '모든 날짜';
+}
+
+function getTimeDescription(watch) {
+    if (watch.target_time_start !== null && watch.target_time_end !== null) {
+        return `${watch.target_time_start}시 ~ ${watch.target_time_end}시`;
+    }
+    return '전체 시간';
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+async function checkNow(watchId) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '확인 중...';
+
+    try {
+        const response = await api(`/api/watches/${watchId}/check`, { method: 'POST' });
+        const result = await response.json();
+
+        if (result.available) {
+            alert(`🎉 예약 가능!\n\n날짜: ${result.date}\n가능한 시간: ${result.available_slots.map(s => s.label).join(', ')}`);
+        } else {
+            alert(`현재 가능한 슬롯이 없습니다.\n\n날짜: ${result.date}`);
+        }
+        loadWatches();
+    } catch (err) {
+        alert('확인 중 오류가 발생했습니다.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '지금 확인';
+    }
+}
+
+async function toggleWatch(watchId, currentStatus) {
+    const newStatus = currentStatus === 'active' ? 'paused' : 'active';
+    try {
+        await api(`/api/watches/${watchId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus }),
+        });
+        loadWatches();
+    } catch (err) {
+        alert('상태 변경에 실패했습니다.');
+    }
+}
+
+async function deleteWatch(watchId) {
+    if (!confirm('정말 삭제하시겠습니까?')) return;
+
+    try {
+        await api(`/api/watches/${watchId}`, { method: 'DELETE' });
+        loadWatches();
+    } catch (err) {
+        alert('삭제에 실패했습니다.');
+    }
+}
+
+// Check auth and load
+document.addEventListener('DOMContentLoaded', () => {
+    if (!isLoggedIn()) {
+        window.location.href = '/login';
+        return;
+    }
+    loadWatches();
+});
+</script>
+{% endblock %}

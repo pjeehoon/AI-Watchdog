@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>테니스장 예약 알림</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 16px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            margin: 0 0 16px 0;
+            font-size: 22px;
+        }
+        .summary {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .summary-label {
+            font-size: 13px;
+            opacity: 0.9;
+            white-space: nowrap;
+        }
+        .summary-sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .source-tag {
+            background: rgba(255,255,255,0.3);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        /* Collapsible sections */
+        .section-btn {
+            width: 100%;
+            background: white;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .section-btn:active {
+            background: #f5f5f5;
+        }
+        .section-btn .icon {
+            font-size: 20px;
+            transition: transform 0.2s;
+        }
+        .section-btn.expanded .icon {
+            transform: rotate(180deg);
+        }
+
+        .section-content {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            margin-top: -8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .section-content.show {
+            display: block;
+        }
+
+        /* Filter form */
+        .filters {
+            padding: 16px;
+        }
+        .filter-group {
+            margin-bottom: 12px;
+        }
+        .filter-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            background: white;
+        }
+        .filter-row {
+            display: flex;
+            gap: 12px;
+        }
+        .filter-row .filter-group {
+            flex: 1;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #2196F3;
+            color: white;
+        }
+        .btn-primary:active {
+            background: #1976D2;
+        }
+
+        /* Results */
+        .results-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .results-header h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #333;
+        }
+        .results-count {
+            color: #666;
+            font-size: 13px;
+        }
+        .slot-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .slot-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-decoration: none;
+            color: inherit;
+        }
+        .slot-item:active {
+            background: #e3f2fd;
+        }
+        .slot-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .slot-name {
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .slot-details {
+            font-size: 12px;
+            color: #666;
+        }
+        .slot-time {
+            text-align: right;
+            margin-left: 12px;
+        }
+        .slot-date {
+            font-size: 12px;
+            color: #666;
+        }
+        .slot-hour {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+        .slot-day {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 8px;
+            background: #e3f2fd;
+            color: #1976D2;
+        }
+        .slot-day.weekend {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .slot-arrow {
+            color: #ccc;
+            margin-left: 8px;
+        }
+        .no-results, .loading {
+            padding: 30px;
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* Notification section */
+        .notification-content {
+            padding: 16px;
+        }
+        .notification-content p {
+            margin: 0 0 16px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        .btn-kakao {
+            background: #FEE500;
+            color: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-kakao:active {
+            background: #E6CF00;
+        }
+        .btn-kakao img {
+            width: 20px;
+            height: 20px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: #e8f5e9;
+            border-radius: 6px;
+        }
+        .user-name {
+            font-weight: 500;
+            color: #2e7d32;
+        }
+        .btn-logout {
+            background: transparent;
+            color: #666;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* Preference form */
+        .pref-section {
+            margin-bottom: 16px;
+        }
+        .pref-section label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .checkbox-grid.days {
+            grid-template-columns: repeat(7, 1fr);
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+        }
+        .checkbox-item input {
+            width: 18px;
+            height: 18px;
+        }
+        .time-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .time-chip {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+            background: white;
+        }
+        .time-chip.selected {
+            background: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+        .btn-save {
+            background: #4CAF50;
+            color: white;
+            margin-top: 8px;
+        }
+        .btn-save:active {
+            background: #388E3C;
+        }
+        .pref-status {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+        .pref-status.active {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .pref-status.inactive {
+            background: #fff3e0;
+            color: #e65100;
+        }
+    </style>
+    <!-- Kakao JavaScript SDK -->
+    <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.6.0/kakao.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🎾 테니스장 예약 알림</h1>
+
+        <div class="summary">
+            <div class="summary-label">크롤링 중</div>
+            <div class="summary-sources">
+                <span class="source-tag">서울시 공공예약</span>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <button class="section-btn" id="search-btn" onclick="toggleSection('search')">
+            <span>🔍 검색</span>
+            <span class="icon">▼</span>
+        </button>
+        <div class="section-content" id="search-content">
+            <div class="filters">
+                <div class="filter-group">
+                    <label>지역 (구)</label>
+                    <select id="district">
+                        <option value="">전체</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>시간대</label>
+                    <select id="time-range">
+                        <option value="">전체</option>
+                        <option value="morning">오전 (06:00-12:00)</option>
+                        <option value="afternoon">오후 (12:00-18:00)</option>
+                        <option value="evening">저녁 (18:00-22:00)</option>
+                        <option value="after7pm">19시 이후</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>요일</label>
+                    <select id="day-type">
+                        <option value="">전체</option>
+                        <option value="weekdays">평일만</option>
+                        <option value="weekends">주말만</option>
+                    </select>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label>시작 날짜</label>
+                        <input type="date" id="date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>종료 날짜</label>
+                        <input type="date" id="date-to">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="searchSlots()">검색</button>
+            </div>
+            <div id="results-container" style="display: none;">
+                <div class="results-header">
+                    <h3>예약 가능한 슬롯</h3>
+                    <span class="results-count" id="results-count"></span>
+                </div>
+                <div class="slot-list" id="slot-list"></div>
+            </div>
+        </div>
+
+        <!-- Notification Section -->
+        <button class="section-btn" id="notification-btn" onclick="toggleSection('notification')">
+            <span>🔔 알림 설정</span>
+            <span class="icon">▼</span>
+        </button>
+        <div class="section-content" id="notification-content">
+            <div class="notification-content">
+                <!-- Not logged in -->
+                <div id="login-prompt">
+                    <p>원하는 코트와 시간대를 선택하면, 예약 가능할 때 알림을 보내드립니다.</p>
+                    <button class="btn btn-kakao" onclick="loginWithKakao()">
+                        <img src="https://developers.kakao.com/assets/img/about/logos/kakaolink/kakaolink_btn_small.png" alt="Kakao">
+                        카카오로 로그인
+                    </button>
+                </div>
+                <!-- Logged in -->
+                <div id="logged-in-content" style="display: none;">
+                    <div class="user-info">
+                        <span class="user-name" id="user-name"></span>
+                        <button class="btn btn-logout" onclick="logout()">로그아웃</button>
+                    </div>
+
+                    <div id="pref-status" class="pref-status" style="display: none;"></div>
+
+                    <div class="pref-section">
+                        <label>선호 지역 (구)</label>
+                        <div class="checkbox-grid" id="district-checkboxes"></div>
+                    </div>
+
+                    <div class="pref-section">
+                        <label>선호 시간대</label>
+                        <div class="time-grid" id="time-chips"></div>
+                    </div>
+
+                    <div class="pref-section">
+                        <label>선호 요일</label>
+                        <div class="checkbox-grid days" id="day-checkboxes">
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="0"> 월</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="1"> 화</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="2"> 수</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="3"> 목</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="4"> 금</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="5"> 토</label>
+                            <label class="checkbox-item"><input type="checkbox" name="day" value="6"> 일</label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-save" onclick="savePreferences()">알림 설정 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Token management
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+
+        function setToken(token) {
+            localStorage.setItem('token', token);
+        }
+
+        function removeToken() {
+            localStorage.removeItem('token');
+        }
+
+        // Check for OAuth callback token in URL
+        function handleOAuthCallback() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const token = urlParams.get('token');
+            if (token) {
+                setToken(token);
+                // Remove token from URL
+                window.history.replaceState({}, document.title, '/tennis');
+                return true;
+            }
+            return false;
+        }
+
+        // Check login status and update UI
+        async function checkLoginStatus() {
+            const token = getToken();
+            if (!token) {
+                showLoggedOutUI();
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (res.ok) {
+                    const user = await res.json();
+                    showLoggedInUI(user);
+                } else {
+                    removeToken();
+                    showLoggedOutUI();
+                }
+            } catch (e) {
+                console.error('Error checking login:', e);
+                showLoggedOutUI();
+            }
+        }
+
+        function showLoggedInUI(user) {
+            document.getElementById('login-prompt').style.display = 'none';
+            document.getElementById('logged-in-content').style.display = 'block';
+            document.getElementById('user-name').textContent = user.name || user.email;
+            loadPreferenceUI();
+            loadPreferences();
+        }
+
+        function showLoggedOutUI() {
+            document.getElementById('login-prompt').style.display = 'block';
+            document.getElementById('logged-in-content').style.display = 'none';
+        }
+
+        // Login with Kakao (using JS SDK for better mobile UX)
+        function loginWithKakao() {
+            if (!Kakao.isInitialized()) {
+                Kakao.init('29d2ced0252b648ead11ccd26ee02579');
+            }
+            Kakao.Auth.authorize({
+                redirectUri: 'http://localhost:8000/api/auth/kakao/callback'
+            });
+        }
+
+        // Logout
+        function logout() {
+            removeToken();
+            showLoggedOutUI();
+        }
+
+        // Toggle section
+        function toggleSection(section) {
+            const btn = document.getElementById(section + '-btn');
+            const content = document.getElementById(section + '-content');
+
+            btn.classList.toggle('expanded');
+            content.classList.toggle('show');
+        }
+
+        // Load districts
+        async function loadDistricts() {
+            try {
+                const res = await fetch('/api/tennis/districts');
+                const data = await res.json();
+                const select = document.getElementById('district');
+                data.districts.forEach(d => {
+                    const option = document.createElement('option');
+                    option.value = d.name;
+                    option.textContent = `${d.name} (${d.place_count}개)`;
+                    select.appendChild(option);
+                });
+            } catch (e) {
+                console.error('Error loading districts:', e);
+            }
+        }
+
+        // Search slots
+        async function searchSlots() {
+            const resultsContainer = document.getElementById('results-container');
+            const slotList = document.getElementById('slot-list');
+
+            resultsContainer.style.display = 'block';
+            slotList.innerHTML = '<div class="loading">검색 중...</div>';
+
+            const params = new URLSearchParams();
+
+            const district = document.getElementById('district').value;
+            if (district) params.append('district', district);
+
+            const timeRange = document.getElementById('time-range').value;
+            if (timeRange === 'morning') {
+                params.append('hour_from', 6);
+                params.append('hour_to', 11);
+            } else if (timeRange === 'afternoon') {
+                params.append('hour_from', 12);
+                params.append('hour_to', 17);
+            } else if (timeRange === 'evening') {
+                params.append('hour_from', 18);
+                params.append('hour_to', 22);
+            } else if (timeRange === 'after7pm') {
+                params.append('hour_from', 19);
+            }
+
+            const dayType = document.getElementById('day-type').value;
+            if (dayType === 'weekdays') params.append('weekdays_only', 'true');
+            if (dayType === 'weekends') params.append('weekends_only', 'true');
+
+            const dateFrom = document.getElementById('date-from').value;
+            const dateTo = document.getElementById('date-to').value;
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
+
+            try {
+                const res = await fetch('/api/tennis/slots?' + params.toString());
+                const data = await res.json();
+
+                document.getElementById('results-count').textContent = `${data.count}개`;
+
+                if (data.slots.length === 0) {
+                    slotList.innerHTML = '<div class="no-results">조건에 맞는 슬롯이 없습니다.</div>';
+                    return;
+                }
+
+                slotList.innerHTML = data.slots.map(slot => `
+                    <a href="${slot.reservation_url}" target="_blank" class="slot-item">
+                        <div class="slot-info">
+                            <div class="slot-name">${slot.facility_name}</div>
+                            <div class="slot-details">${slot.district} · ${slot.place_name || ''}</div>
+                        </div>
+                        <div class="slot-time">
+                            <div class="slot-date">${slot.date}</div>
+                            <div class="slot-hour">${slot.time}</div>
+                            <span class="slot-day ${slot.is_weekend ? 'weekend' : ''}">${slot.day_of_week}</span>
+                        </div>
+                        <span class="slot-arrow">›</span>
+                    </a>
+                `).join('');
+            } catch (e) {
+                console.error('Error searching slots:', e);
+                slotList.innerHTML = '<div class="no-results">오류가 발생했습니다.</div>';
+            }
+        }
+
+        // Set default dates
+        function setDefaultDates() {
+            const today = new Date();
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+
+            document.getElementById('date-from').value = today.toISOString().split('T')[0];
+            document.getElementById('date-to').value = nextMonth.toISOString().split('T')[0];
+        }
+
+        // ========== Preference functions ==========
+
+        // Load preference UI elements
+        async function loadPreferenceUI() {
+            // Load districts for preference checkboxes
+            try {
+                const res = await fetch('/api/tennis/districts');
+                const data = await res.json();
+                const container = document.getElementById('district-checkboxes');
+                container.innerHTML = data.districts.map(d =>
+                    `<label class="checkbox-item"><input type="checkbox" name="pref-district" value="${d.name}"> ${d.name}</label>`
+                ).join('');
+            } catch (e) {
+                console.error('Error loading districts for preferences:', e);
+            }
+
+            // Create time chips (6:00 - 22:00)
+            const timeContainer = document.getElementById('time-chips');
+            const timeLabels = {
+                6: '06시', 7: '07시', 8: '08시', 9: '09시', 10: '10시', 11: '11시',
+                12: '12시', 13: '13시', 14: '14시', 15: '15시', 16: '16시', 17: '17시',
+                18: '18시', 19: '19시', 20: '20시', 21: '21시', 22: '22시'
+            };
+            timeContainer.innerHTML = Object.entries(timeLabels).map(([h, label]) =>
+                `<div class="time-chip" data-hour="${h}" onclick="toggleTimeChip(this)">${label}</div>`
+            ).join('');
+        }
+
+        function toggleTimeChip(el) {
+            el.classList.toggle('selected');
+        }
+
+        // Load existing preferences
+        async function loadPreferences() {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                const res = await fetch('/api/auth/preferences', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (res.status === 200) {
+                    const pref = await res.json();
+                    if (pref) {
+                        // Set districts
+                        pref.districts.forEach(d => {
+                            const cb = document.querySelector(`input[name="pref-district"][value="${d}"]`);
+                            if (cb) cb.checked = true;
+                        });
+
+                        // Set time chips
+                        pref.preferred_hours.forEach(h => {
+                            const chip = document.querySelector(`.time-chip[data-hour="${h}"]`);
+                            if (chip) chip.classList.add('selected');
+                        });
+
+                        // Set days
+                        pref.preferred_days.forEach(d => {
+                            const cb = document.querySelector(`input[name="day"][value="${d}"]`);
+                            if (cb) cb.checked = true;
+                        });
+
+                        // Show status
+                        const statusEl = document.getElementById('pref-status');
+                        statusEl.style.display = 'block';
+                        statusEl.className = 'pref-status ' + (pref.is_active ? 'active' : 'inactive');
+                        statusEl.textContent = pref.is_active ? '알림이 활성화되어 있습니다.' : '알림이 비활성화되어 있습니다.';
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading preferences:', e);
+            }
+        }
+
+        // Save preferences
+        async function savePreferences() {
+            const token = getToken();
+            if (!token) return;
+
+            // Get selected districts
+            const districts = Array.from(document.querySelectorAll('input[name="pref-district"]:checked'))
+                .map(cb => cb.value);
+
+            // Get selected hours
+            const preferred_hours = Array.from(document.querySelectorAll('.time-chip.selected'))
+                .map(chip => parseInt(chip.dataset.hour));
+
+            // Get selected days
+            const preferred_days = Array.from(document.querySelectorAll('input[name="day"]:checked'))
+                .map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch('/api/auth/preferences', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        districts,
+                        preferred_hours,
+                        preferred_days,
+                        notify_on_available: true
+                    })
+                });
+
+                if (res.ok) {
+                    const statusEl = document.getElementById('pref-status');
+                    statusEl.style.display = 'block';
+                    statusEl.className = 'pref-status active';
+                    statusEl.textContent = '알림 설정이 저장되었습니다!';
+                } else {
+                    alert('저장 실패');
+                }
+            } catch (e) {
+                console.error('Error saving preferences:', e);
+                alert('저장 중 오류가 발생했습니다.');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            handleOAuthCallback();
+            loadDistricts();
+            setDefaultDates();
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>
