@@ -1,149 +1,138 @@
 # AI-Watchdog
 
-An AI-powered monitoring and automation platform that works on any website using vision AI.
+Seoul Public Reservation System (yeyak.seoul.go.kr) monitoring and notification platform for tennis court availability.
 
-## Vision
+## Features
 
-Create a universal "AI Agent as a Service" that can:
-- Monitor any website for user-defined conditions
-- Send notifications when conditions are met
-- Optionally automate actions on behalf of users
+- **Facility Database Sync** - Mirrors 337 tennis courts from Seoul Open API
+- **Availability Scraping** - Checks which days have open slots (bypasses bot detection)
+- **User Preferences** - Set preferred districts, hours, and days
+- **Push Notifications** - Firebase Cloud Messaging alerts when slots match preferences
+- **OAuth Login** - Kakao login with 간편로그인 support
 
-**Key Differentiator**: Works on ANY website using AI vision, no site-specific integrations needed.
+## Tech Stack
 
-## Product Spectrum
+- **Backend**: FastAPI + SQLAlchemy + aiosqlite
+- **Scraping**: DrissionPage (bypasses bot detection)
+- **Push**: Firebase Cloud Messaging (iOS/Android)
+- **Auth**: JWT + Kakao OAuth
+- **Scheduler**: APScheduler
 
-| Level | Action | Legal Risk | User Experience |
-|-------|--------|------------|-----------------|
-| **Notify** | Alert user | Very Low | "House listed matching your criteria" |
-| **Assist** | Pre-fill, user confirms | Low | "Flight dropped to $300 - click to book" |
-| **Automate** | Act on behalf | Higher | "Booked when price hit $300" |
+## Quick Start
 
-## Target Market Segments
+### 1. Install Dependencies
 
-| Segment | Notification | Automation | Competition | Opportunity |
-|---------|--------------|------------|-------------|-------------|
-| Real Estate | Safe | Not practical | Zillow, Redfin | Custom criteria AI can understand |
-| Flight/Hotel | Safe | Gray area | Hopper, Google Flights | Works on any airline site |
-| E-commerce | Safe | Gray area | Honey, CamelCamelCamel | Universal, not just Amazon |
-| Concert/Sports tickets | Safe | Illegal (BOTS Act) | Few | Notification only |
-| Restaurant reservations | Safe | ToS issues | Resy, OpenTable | Hard-to-get reservations |
-| Public facilities | Safe | Gray area | Few competitors | Underserved market |
-
-## Target Customer
-
-Anyone who:
-- Is willing to pay for convenience
-- Cannot build automation themselves
-- Needs to act fast when conditions are met (high-demand reservations, limited stock, price drops)
-
-## Use Cases
-
-### Reservations
-- Tennis courts, golf courses, camping sites
-- Restaurant reservations (hard-to-get places)
-- Concert/event tickets (notification only)
-
-### E-commerce
-- Price drop alerts on any website
-- Restock notifications for limited items
-- Conditional purchasing (buy when price < X)
-
-### Real Estate
-- New listing alerts matching criteria
-- Price reduction notifications
-- Open house scheduling
-
-### Travel
-- Flight price monitoring across all airlines
-- Hotel deal alerts
-- Package deal notifications
-
-## Technical Architecture (Proposed)
-
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   User Input    │     │   AI Monitor    │     │     Action      │
-│                 │     │                 │     │                 │
-│ - Target URL    │────▶│ - Vision AI     │────▶│ - Notification  │
-│ - Condition     │     │ - Page Analysis │     │ - Pre-fill      │
-│ - Action type   │     │ - Change Detect │     │ - Auto-execute  │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
+```bash
+pip install -r requirements.txt
 ```
 
-### Core Components
+### 2. Configure Environment
 
-1. **Natural Language Condition Parser**
-   - User describes condition in plain language
-   - AI translates to monitoring rules
+Copy `.env.example` to `.env` and fill in:
 
-2. **Universal Web Monitor**
-   - Headless browser with AI vision
-   - Understands any website without custom code
-   - Detects relevant changes
+```env
+# Required
+SECRET_KEY=your-secret-key
+ENCRYPTION_KEY=your-encryption-key
 
-3. **Action Engine**
-   - Notification (email, SMS, push)
-   - Form pre-fill with one-click confirm
-   - Full automation (user credentials stored securely)
+# Kakao OAuth (https://developers.kakao.com/console/app)
+KAKAO_CLIENT_ID=your-kakao-client-id
+KAKAO_CLIENT_SECRET=your-kakao-client-secret
+KAKAO_REDIRECT_URI=http://localhost:8000/api/auth/kakao/callback
 
-## Legal Considerations
+# Firebase (download from Firebase Console)
+FIREBASE_CREDENTIALS_PATH=./your-firebase-service-account.json
+```
 
-| Use Case | Status |
-|----------|--------|
-| Monitoring and notification | Generally legal |
-| Automation for personal use | Gray area, usually OK |
-| Reselling reservations/tickets | Illegal in many jurisdictions |
-| Violating website ToS | Can result in bans |
+### 3. Run Server
 
-### Recommended Approach
-- Start with **notification-only** (safest)
-- Add automation as **opt-in** feature
-- Clear ToS that users are responsible for their usage
-- Focus on underserved markets with less legal scrutiny
+```bash
+python run.py
+```
 
-## Business Model Options
+Visit http://localhost:8000
 
-### B2C SaaS
-- Monthly subscription per user
-- Tiered by number of monitors
-- Premium for automation features
+## Project Structure
 
-### B2B / Enterprise
-- Sell to clubs, organizations
-- They manage their members' reservations
-- White-label option
+```
+app/
+├── main.py              # FastAPI entry point
+├── config.py            # Settings
+├── database.py          # SQLite async setup
+├── models/
+│   ├── user.py          # User + OAuth
+│   ├── seoul_facility.py # Facilities, TimeSlots, Preferences
+│   └── credential.py    # Encrypted credential storage
+├── services/
+│   ├── seoul_sync.py    # Seoul Open API sync
+│   ├── seoul_scraper.py # DrissionPage scraper
+│   ├── scheduler.py     # Background job scheduler
+│   └── notifier.py      # Firebase push notifications
+├── api/
+│   ├── auth.py          # Auth + preferences endpoints
+│   ├── tennis.py        # Tennis court API
+│   └── watches.py       # Watch management
+└── templates/           # Jinja2 HTML templates
+```
 
-### Vertical Focus
-- Start with one segment (e.g., public facility reservations)
-- Expand to other verticals
+## API Endpoints
 
-## MVP Roadmap
+### Authentication
+- `POST /api/auth/register` - Register
+- `POST /api/auth/login` - Login
+- `GET /api/auth/kakao/login` - Kakao OAuth
+- `GET /api/auth/preferences` - Get user preferences
+- `POST /api/auth/preferences` - Set preferences
 
-### Phase 1: Notification MVP
-- [ ] User defines watch target (URL + condition in natural language)
-- [ ] AI monitors page periodically
-- [ ] Sends notification when condition met
-- [ ] User acts manually
+### Tennis Courts
+- `GET /api/tennis/districts` - List districts
+- `GET /api/tennis/facilities` - List facilities
+- `GET /api/tennis/slots` - Available slots
 
-### Phase 2: Assisted Actions
-- [ ] Pre-fill forms based on user profile
-- [ ] One-click confirmation
-- [ ] Mobile app for quick action
+## How It Works
 
-### Phase 3: Full Automation
-- [ ] Secure credential storage
-- [ ] Automated action execution
-- [ ] Audit trail and confirmation
+### Seoul Reservation System
 
-## Origin
+The site (yeyak.seoul.go.kr) has two levels of availability:
 
-This project idea originated from [AutoReservation](../AutoReservation/), a tennis court reservation automation system. The realization that the same AI-powered approach could work on any website led to this broader vision.
+**Without Login** (current capability):
+- View calendar showing day-level availability
+- `0/1` = slot available, `1/1` = fully booked
 
-## Open Questions
+**With Login** (future):
+- See actual time slots
+- Make reservations
 
-1. How to handle anti-bot measures reliably?
-2. Pricing strategy - per monitor, per action, or flat rate?
-3. Which vertical to focus on first?
-4. Build mobile app or web-first?
-5. How to ensure reliability for time-critical reservations?
+### Bot Detection Bypass
+
+The site uses aggressive bot detection that blocks Playwright/Selenium. We use **DrissionPage** which connects via CDP differently and bypasses detection.
+
+## Roadmap
+
+- [x] Seoul Open API facility sync
+- [x] Calendar availability scraping
+- [x] Kakao OAuth login
+- [x] User preference management
+- [x] Firebase push notification setup
+- [ ] Background scheduler with preference matching
+- [ ] Time-slot level scraping (requires login)
+- [ ] PWA with notification handling
+- [ ] Auto-booking with WebView
+
+## Development
+
+### Run Tests
+
+```bash
+pytest tests/
+```
+
+### Key Test Files
+
+- `tests/test_seoul_sync.py` - API sync
+- `tests/test_scraper_drission.py` - Scraper
+- `tests/test_firebase.py` - Push notifications
+
+## License
+
+MIT
