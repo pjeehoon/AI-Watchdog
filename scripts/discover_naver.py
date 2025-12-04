@@ -133,9 +133,9 @@ async def check_business(page, business_id: int) -> dict:
             except:
                 pass
 
-        # Check if tennis-related
+        # Check if tennis-related (only check name and category, not full page)
         is_tennis = False
-        search_text = f"{name or ''} {category or ''} {content}".lower()
+        search_text = f"{name or ''} {category or ''}".lower()
         for keyword in TENNIS_KEYWORDS:
             if keyword.lower() in search_text:
                 is_tennis = True
@@ -315,6 +315,74 @@ async def refresh_missing_names():
         print("Done.")
 
 
+async def remove_tennis_courts(business_ids: list[int]):
+    """Manually remove business IDs from tennis court list."""
+    async with AsyncSessionLocal() as db:
+        for bid in business_ids:
+            result = await db.execute(
+                select(NaverBusiness).where(NaverBusiness.business_id == bid)
+            )
+            business = result.scalar_one_or_none()
+            if business:
+                if business.is_tennis:
+                    business.is_tennis = False
+                    print(f"  [{bid}] Removed: {business.name or 'Unknown'}")
+                else:
+                    print(f"  [{bid}] Already not marked as tennis")
+            else:
+                print(f"  [{bid}] Not found in database")
+        await db.commit()
+
+
+async def cleanup_false_positives():
+    """Re-check all tennis courts and remove false positives."""
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(
+            select(NaverBusiness).where(NaverBusiness.is_tennis == True)
+        )
+        tennis_courts = result.scalars().all()
+
+        if not tennis_courts:
+            print("No tennis courts to check.")
+            return
+
+        print(f"Re-checking {len(tennis_courts)} tennis courts for false positives...")
+
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            context = await browser.new_context(
+                viewport={"width": 1280, "height": 800},
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                locale="ko-KR",
+            )
+            page = await context.new_page()
+
+            removed = 0
+            kept = 0
+
+            for business in tennis_courts:
+                result = await check_business(page, business.business_id)
+
+                if result.get("is_tennis"):
+                    # Still detected as tennis - update name if needed
+                    if result.get("name") and not business.name:
+                        business.name = result["name"]
+                    kept += 1
+                    print(f"  [{business.business_id}] ✓ {business.name or result.get('name', 'Unknown')}")
+                else:
+                    # False positive - mark as not tennis
+                    business.is_tennis = False
+                    removed += 1
+                    print(f"  [{business.business_id}] ✗ REMOVED: {business.name or 'Unknown'}")
+
+                await asyncio.sleep(0.5)
+
+            await browser.close()
+
+        await db.commit()
+        print(f"\nDone. Kept: {kept}, Removed: {removed}")
+
+
 async def main():
     parser = argparse.ArgumentParser(description="Discover Naver booking tennis courts")
     parser.add_argument("--start", type=int, help="Starting business ID")
@@ -322,6 +390,8 @@ async def main():
     parser.add_argument("--max", type=int, help="Maximum IDs to check")
     parser.add_argument("--summary", action="store_true", help="Print summary only")
     parser.add_argument("--refresh", action="store_true", help="Re-check tennis courts with missing names")
+    parser.add_argument("--cleanup", action="store_true", help="Re-check all tennis courts and remove false positives")
+    parser.add_argument("--remove", type=int, nargs="+", help="Manually remove business IDs from tennis list")
     args = parser.parse_args()
 
     await init_database()
@@ -332,6 +402,16 @@ async def main():
 
     if args.refresh:
         await refresh_missing_names()
+        await print_summary()
+        return
+
+    if args.cleanup:
+        await cleanup_false_positives()
+        await print_summary()
+        return
+
+    if args.remove:
+        await remove_tennis_courts(args.remove)
         await print_summary()
         return
 
