@@ -75,6 +75,7 @@ class SeoulTimeSlot(Base):
     # Metadata
     last_checked = Column(DateTime, default=datetime.utcnow)
     created_at = Column(DateTime, default=datetime.utcnow)
+    notified_at = Column(DateTime, nullable=True)  # When user was notified about this slot
 
     # Relationships
     facility = relationship("SeoulFacility", back_populates="time_slots")
